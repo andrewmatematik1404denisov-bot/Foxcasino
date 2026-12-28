@@ -7,13 +7,61 @@
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
-  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  html{
     background:radial-gradient(circle at 50% 0%,#2a1a4a 0%,#0d0a18 55%,#07050f 100%);
+    min-height:100vh;
+  }
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
     color:#fff;min-height:100vh;padding:24px 16px 60px;-webkit-font-smoothing:antialiased}
+
+  /* ===== BACKGROUND USERNAMES ===== */
+  .bg-usernames{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:-1;
+    overflow:hidden;
+  }
+  .bg-user{
+    position:absolute;
+    color:#8a7aab;
+    font-weight:700;
+    white-space:nowrap;
+    user-select:none;
+    animation-name:floatUpRight, userShimmer;
+    animation-duration:var(--dur, 30s), var(--shim, 3s);
+    animation-timing-function:linear, ease-in-out;
+    animation-iteration-count:infinite, infinite;
+    animation-direction:normal, alternate;
+    animation-delay:var(--delay, 0s), var(--shim-delay, 0s);
+    will-change:transform, opacity;
+    pointer-events:none;
+  }
+  @keyframes floatUpRight{
+    0%{
+      transform:translate(-30vw, 15vh);
+      opacity:0;
+    }
+    10%, 90%{
+      opacity:var(--op, 0.15);
+    }
+    100%{
+      transform:translate(130vw, -25vh);
+      opacity:0;
+    }
+  }
+  @keyframes userShimmer{
+    0%{
+      text-shadow:0 0 2px rgba(138, 122, 171, 0.15);
+    }
+    100%{
+      text-shadow:0 0 12px rgba(138, 122, 171, 0.55);
+    }
+  }
 
   .star-ic{width:1em;height:1em;object-fit:contain;vertical-align:-0.16em;margin:0 1px;display:inline-block}
 
-  header{max-width:900px;margin:0 auto 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  header{max-width:900px;margin:0 auto 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative}
   .logo{font-size:26px;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
   .logo em{color:#fbbf24;font-style:normal}
   .header-right{display:flex;align-items:center;gap:10px}
@@ -28,14 +76,14 @@
   .mute-btn:hover{background:#241a3d;border-color:#6b52a8;transform:scale(1.05)}
   .mute-btn.off{opacity:.45}
 
-  .tabs{max-width:900px;margin:0 auto 22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .tabs{max-width:900px;margin:0 auto 22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;position:relative}
   .tab{padding:12px 28px;font-size:15px;font-weight:700;background:#1b1430;
     border:1px solid #3a2a5e;border-radius:12px;cursor:pointer;color:#b8a8dd;
     font-family:inherit;transition:.15s}
   .tab:hover{background:#241a3d;border-color:#4b3a78;color:#fff}
   .tab.active{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1024;border-color:transparent;
     box-shadow:0 4px 20px rgba(251,191,36,.35)}
-  .tab-content{max-width:900px;margin:0 auto}
+  .tab-content{max-width:900px;margin:0 auto;position:relative}
 
   .roulette{position:relative;max-width:900px;margin:0 auto;height:172px;
     background:linear-gradient(180deg,#150f26,#0f0a1c);border:1px solid #3a2a5e;border-radius:18px;
@@ -75,7 +123,7 @@
   .bonus-btn img{width:16px;height:16px;object-fit:contain}
   .bonus-btn:hover{background:#241a3d;border-color:#6b52a8;color:#fff}
 
-  .section{max-width:900px;margin:44px auto 0}
+  .section{max-width:900px;margin:44px auto 0;position:relative}
   .section h2{font-size:17px;margin:0 0 16px;color:#c9b8ee;font-weight:700;letter-spacing:.3px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px}
 
@@ -111,7 +159,7 @@
   .sell-all img{width:16px;height:16px;object-fit:contain}
   .sell-all:hover{background:#241a3d;border-color:#fbbf24}
 
-  footer{text-align:center;color:#4a3d6b;font-size:12px;margin-top:56px}
+  footer{text-align:center;color:#4a3d6b;font-size:12px;margin-top:56px;position:relative}
 
   .modal{position:fixed;inset:0;background:rgba(5,3,12,.88);display:none;align-items:center;
     justify-content:center;z-index:100;backdrop-filter:blur(5px);padding:20px}
@@ -254,6 +302,8 @@
 </head>
 <body>
 
+<div class="bg-usernames" id="bgUsernames" aria-hidden="true"></div>
+
 <header>
   <div class="logo">🦊 <span>Fox<em>Gram</em></span></div>
   <div class="header-right">
@@ -356,6 +406,42 @@
 </div>
 
 <script>
+/* =====================================================
+   BACKGROUND USERNAMES
+   ===================================================== */
+function initBgUsernames(){
+  const container = document.getElementById('bgUsernames');
+  if(!container) return;
+  const names = ['@thealan', '@drunov_ton'];
+  const total = window.innerWidth < 700 ? 25 : 55;
+
+  for(let i = 0; i < total; i++){
+    const el = document.createElement('div');
+    el.className = 'bg-user';
+    el.textContent = names[Math.floor(Math.random() * names.length)];
+
+    // base vertical spread — every username sits at its own height
+    el.style.top = (Math.random() * 100).toFixed(1) + '%';
+    el.style.left = '0';
+
+    const fontSize = 11 + Math.random() * 18;          // 11–29px
+    const opacity  = 0.08 + Math.random() * 0.14;      // 0.08–0.22
+    const duration = 20 + Math.random() * 25;          // 20–45s per pass
+    const delay    = -(Math.random() * duration);      // negative → staggered
+    const shimDur  = 2 + Math.random() * 3;            // 2–5s shimmer
+    const shimDelay= -(Math.random() * 5);
+
+    el.style.fontSize = fontSize.toFixed(1) + 'px';
+    el.style.setProperty('--op', opacity.toFixed(2));
+    el.style.setProperty('--dur', duration.toFixed(1) + 's');
+    el.style.setProperty('--delay', delay.toFixed(1) + 's');
+    el.style.setProperty('--shim', shimDur.toFixed(1) + 's');
+    el.style.setProperty('--shim-delay', shimDelay.toFixed(1) + 's');
+
+    container.appendChild(el);
+  }
+}
+
 /* =====================================================
    AUDIO MODULE — Web Audio API, без внешних файлов
    ===================================================== */
@@ -679,7 +765,7 @@ function renderInventory(){
 function renderAll(){ renderBalance(); renderInventory(); updateControls(); }
 
 /* =====================================================
-   TICK SCHEDULER — тиканье, замедляющееся
+   TICK SCHEDULER
    ===================================================== */
 function scheduleTicks(durationMs, onFinish){
   const start = performance.now();
@@ -691,7 +777,6 @@ function scheduleTicks(durationMs, onFinish){
       return;
     }
     const p = elapsed / durationMs;
-    // интервал растёт: 70мс в начале → 480мс к концу
     const interval = 70 + Math.pow(p, 2.2) * 410;
     if(elapsed - lastTick >= interval){
       SFX.tick();
@@ -745,7 +830,6 @@ function spin(){
       save();
       renderAll();
       showWin(target);
-      // звук выигрыша
       if(target.type === 'nothing') SFX.lose();
       else SFX.win(getWinSoundKind(target));
     }, 200);
@@ -1199,6 +1283,7 @@ minesBet.addEventListener('keypress', (e) => { if(e.key === 'Enter') startMines(
 /* =====================================================
    INIT
    ===================================================== */
+initBgUsernames();
 load();
 updateMuteBtn();
 renderGiftList();
